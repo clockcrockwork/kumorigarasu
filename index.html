@@ -739,11 +739,13 @@ function makeFingerWater(){
     return menu.open || (!intro.hidden) || !document.querySelector('#window-render-note').hidden || hud.contains(document.activeElement);
   }
   function setHudVisible(visible) {
+    const introOpen = !intro.hidden;
     const idle = !visible && !pinned();
-    hud.dataset.idle = String(idle);
-    hud.inert = idle;
-    launcher.dataset.visible = String(idle);
-    launcher.setAttribute('aria-expanded', String(visible));
+    hud.dataset.idle = String(idle || introOpen);
+    hud.inert = idle || introOpen;
+    launcher.dataset.visible = String(idle && !introOpen);
+    launcher.inert = introOpen;
+    launcher.setAttribute('aria-expanded', String(visible && !introOpen));
   }
   function wakeControls() {
     clearTimeout(idleTimer);
@@ -766,11 +768,17 @@ function makeFingerWater(){
   }
   if (new URLSearchParams(location.search).get('intro') === 'title') {
     intro.hidden = false;
-    pane.inert = hud.inert = true;
+    pane.inert = hud.inert = launcher.inert = true;
     first.focus();
+    intro.addEventListener('keydown', event => {
+      if (event.key === 'Tab') {
+        event.preventDefault();
+        first.focus();
+      }
+    });
     first.addEventListener('click', () => {
       intro.hidden = true;
-      pane.inert = hud.inert = false;
+      pane.inert = hud.inert = launcher.inert = false;
       menu.querySelector('summary').focus();
     });
   }
