@@ -1,0 +1,807 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>曇った窓 | Foggy Window Doodle</title>
+<style>
+:root { color-scheme:dark; background:#141c22; color:#f5f5f2; font:16px/1.45 system-ui,sans-serif; }
+* { box-sizing:border-box; }
+[hidden] { display:none!important; }
+body { margin:0; }
+main { position:relative; block-size:100vh; block-size:100dvh; overflow:hidden; isolation:isolate; }
+.stage { position:absolute; inset:0; background:#1d2a34; }
+.stage img, canvas { display:block; inline-size:100%; block-size:100%; object-fit:cover; }
+.stage img { position:absolute; inset:0; }
+canvas { touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+.hud { position:absolute; z-index:1; inset-inline-start:max(12px,env(safe-area-inset-left)); inset-inline-end:max(12px,env(safe-area-inset-right)); inset-block-start:max(12px,env(safe-area-inset-top)); display:flex; flex-wrap:wrap; align-items:start; gap:8px; pointer-events:none; }
+.hud > * { pointer-events:auto; }
+button,summary,select { min-block-size:44px; font:inherit; color:inherit; }
+.hud button,.hud summary,.panel,#hud-launcher,.title-card > div { touch-action:manipulation; }
+button,summary { display:inline-flex; align-items:center; justify-content:center; padding:6px 12px; background:#14232b9c; border:1px solid #e4f6fa58; border-radius:999px; cursor:pointer; box-shadow:inset 0 1px 0 #effdff1c,0 2px 7px #08151f30; text-shadow:0 1px 3px #071018; }
+button:focus-visible,summary:focus-visible,select:focus-visible { outline:3px solid #9edaff; outline-offset:2px; }
+button[aria-pressed="true"] { background:#dbeaf0; color:#102028; }
+details { position:relative; }
+.panel { position:absolute; inset-block-start:calc(100% + 8px); inset-inline-start:0; min-inline-size:min(260px,calc(100vw - 32px)); max-block-size:calc(100dvh - 90px); overflow:auto; padding:14px; border:1px solid #e4f6fa58; border-radius:18px; background:#101b24c7; box-shadow:inset 0 1px 0 #effdff24,0 6px 18px #08151f38; text-shadow:0 1px 3px #071018; }
+.hud { opacity:1; transform:translateY(0); transition:opacity .35s ease,transform .35s ease; }
+.hud[data-idle="true"] { opacity:0; transform:translateY(-5px); pointer-events:none; }
+#hud-launcher { position:absolute; z-index:3; inset-inline-end:max(12px,env(safe-area-inset-right)); inset-block-end:max(12px,env(safe-area-inset-bottom)); min-inline-size:44px; min-block-size:44px; padding:5px 10px; opacity:0; pointer-events:none; transform:translateY(5px); transition:opacity .25s ease,transform .25s ease; background:#101b247d; border-color:#e4f6fa48; box-shadow:0 2px 8px #08151f24; }
+#hud-launcher[data-visible="true"] { opacity:1; pointer-events:auto; transform:translateY(0); }
+#hud-launcher:focus-visible { opacity:1; pointer-events:auto; }
+@media (prefers-reduced-motion:reduce) { .hud,#hud-launcher { transition:none; transform:none; } }
+@supports ((backdrop-filter:blur(9px)) or (-webkit-backdrop-filter:blur(9px))) {
+  .hud > button,.hud summary { background:#1627309e; backdrop-filter:blur(9px) saturate(1.12); -webkit-backdrop-filter:blur(9px) saturate(1.12); }
+  .panel { background:#101b24b8; backdrop-filter:blur(14px) saturate(1.12); -webkit-backdrop-filter:blur(14px) saturate(1.12); }
+  .hud button[aria-pressed="true"] { background:#dbeaf0; color:#102028; }
+}
+.panel label { display:grid; gap:6px; margin-block-end:8px; }
+.panel select { min-inline-size:0; background:#202c37; border:1px solid #8e9ba7; border-radius:8px; padding:5px 8px; }
+.group { display:flex; flex-wrap:wrap; gap:6px; }
+.hint { position:absolute; inset-inline:12px; inset-block-end:max(18px,calc(env(safe-area-inset-bottom) + 12px)); margin:0; text-align:center; pointer-events:none; }
+.hint span { display:inline-block; max-inline-size:100%; padding:6px 12px; border-radius:9px; background:#121b24e8; }
+.sr { position:absolute; inline-size:1px; block-size:1px; overflow:hidden; clip-path:inset(50%); }
+.title-card { position:absolute; inset:0; z-index:2; display:grid; place-items:center; padding:16px; background:#15212b78; }
+.title-card > div { text-align:center; padding:24px; background:#17212be8; border-radius:12px; max-inline-size:24rem; }
+.title-card h1 { margin:0 0 10px; }
+@media (max-width:460px) { .hud { gap:5px; } .hud button,.hud summary { padding-inline:9px; font-size:.91rem; } }
+.scene-source { margin-block-start:12px; padding-block-start:10px; border-top:1px solid #d9edf35a; font-size:.84rem; }
+.scene-source > span { color:#e4edf0; }
+.scene-source p { display:flex; flex-wrap:wrap; margin:4px 0 0; column-gap:.6rem; row-gap:.35rem; }
+.scene-source p a { color:#c8efff; text-underline-offset:.2em; }
+.scene-source p a:focus-visible { outline:3px solid #9edaff; outline-offset:2px; }
+#window-message { z-index:1; }
+#window-render-note { z-index:1; }
+#window-render-note:not([hidden]) ~ #window-message { inset-block-end:max(92px,calc(env(safe-area-inset-bottom) + 86px)); }
+.hint span { border:1px solid #d9edf35a; border-radius:999px; }
+@supports (backdrop-filter:blur(9px)) { .hint span { background:#121b24cb; backdrop-filter:blur(9px); } }
+</style>
+</head>
+<body>
+<main id="window-app" aria-label="曇った窓">
+  <div id="pane" class="stage"><img id="sourceFallback" alt="" hidden><canvas id="view" aria-label="曇った窓。指やマウスでなぞると景色が見えます"></canvas></div>
+  <nav id="window-hud" class="hud" aria-label="窓の操作">
+    <details id="window-menu"><summary>景色・設定</summary><div class="panel">
+      <label>景色 <select id="scene-picker" aria-describedby="scene-credit"></select></label>
+      <div class="group" role="group" aria-label="曇りの強さ">
+        <button type="button" id="fog-light" aria-pressed="false">薄め</button><button type="button" id="fog-normal" aria-pressed="true">標準</button><button type="button" id="fog-heavy" aria-pressed="false">濃いめ</button>
+      </div>
+      <p><button type="button" id="pane-specks" aria-pressed="true">小さな水滴</button></p>
+      <div class="scene-source"><span>いまの景色</span><p id="scene-credit" role="status" hidden><a id="scene-source-link" target="_blank" rel="noopener noreferrer" hidden></a><span id="scene-author"></span><a id="scene-license" href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer" hidden>CC0 1.0</a></p></div>
+    </div></details>
+    <button type="button" id="reset">曇らせる</button>
+    <button type="button" id="window-render-retry" hidden>開き直す</button>
+    <button type="button" id="window-fullscreen" aria-pressed="false" hidden>全画面</button>
+  </nav>
+  <button type="button" id="hud-launcher" aria-controls="window-hud" aria-expanded="false" aria-label="操作を表示">操作</button>
+  <p id="wipe-hint" class="hint" aria-hidden="true"><span>指やマウスでなぞって、曇りを拭く。</span></p>
+  <p id="window-render-note" class="hint" role="status" hidden><span></span></p>
+  <p id="window-message" class="hint" role="status" hidden><span></span></p>
+  <section id="window-intro" class="title-card" aria-label="はじめに" hidden><div><h1>曇った窓</h1><p>指先から、景色がひらく。</p><button type="button" id="window-start">窓を開く</button></div></section>
+  <div hidden aria-hidden="true"><button id="c" aria-pressed="true"></button><button id="d" aria-pressed="false"></button><button id="background" aria-pressed="false"></button><span id="variant"></span><span id="gl"></span><button id="base"></button><button id="clear"></button><button id="photo"></button><button id="wide" aria-pressed="true"></button><span id="status"></span><span id="fps"></span></div>
+</main>
+<script>
+(() => {
+  const canvas = document.querySelector('#view'), status = document.querySelector('#status');
+  const scenes=[
+    {id:'rain-night',label:'雨の夜の広場',src:'assets/cc0-vignaioli-night.jpg',title:'Vignaioli Night',author:'Greg Zaal',url:'https://polyhaven.com/a/vignaioli_night',startup:true},
+    {id:'overcast',label:'曇天の街',src:'assets/cc0-urban-street-02.jpg',title:'Urban Street 02',author:'Andreas Mischok',url:'https://polyhaven.com/a/urban_street_02',startup:true},
+    {id:'winter-night',label:'雪の夜の橋',src:'assets/cc0-night-bridge.jpg',title:'Night Bridge',author:'Sergej Majboroda',url:'https://polyhaven.com/a/night_bridge',startup:true},
+    {id:'sunrise',label:'朝焼けの岬',src:'assets/cc0-signal-hill-sunrise.jpg',title:'Signal Hill Sunrise',author:'Greg Zaal',url:'https://polyhaven.com/a/signal_hill_sunrise',startup:true},
+    {id:'autumn',label:'秋の道',src:'assets/autumn_road_tonemapped.jpg',title:'Autumn Road',author:'Sergej Majboroda',url:'https://polyhaven.com/a/autumn_road'},
+  ];
+  const picker=document.querySelector('#scene-picker'), fallback=document.querySelector('#sourceFallback'),credit=document.querySelector('#scene-credit');
+  // Only licensed photographs enter the opening draw. Generated backgrounds remain manual options.
+  const openingPhotos=scenes.filter(scene=>scene.startup);
+  const defaultScene=scenes.find(scene=>scene.id==='autumn');
+  let requested=openingPhotos[Math.floor(Math.random()*openingPhotos.length)]??defaultScene,shown=null;
+  for(const scene of scenes)picker.add(new Option(scene.label,scene.id));
+  picker.value=requested.id;
+  const sourceLink=document.querySelector('#scene-source-link');
+  const author=document.querySelector('#scene-author');
+  const license=document.querySelector('#scene-license');
+  const sceneMessage=document.querySelector('#window-message');
+  let warningTimer;
+  function sceneFailure(kept){
+    clearTimeout(warningTimer);
+    sceneMessage.querySelector('span').textContent=kept?'景色を切り替えられませんでした。元の景色を表示しています。':'景色を読み込めませんでした。設定から別の景色を選べます。';
+    sceneMessage.hidden=false;
+    if(kept)warningTimer=setTimeout(()=>{sceneMessage.hidden=true;},4500);
+  }
+  function showCredit(scene){
+    clearTimeout(warningTimer);
+    sceneMessage.hidden=true;
+    sourceLink.hidden=license.hidden=!scene.url;
+    if(scene.url){sourceLink.href=scene.url;sourceLink.textContent=scene.title+'（Poly Haven）';}
+    else{sourceLink.removeAttribute('href');sourceLink.textContent='';}
+    author.textContent=scene.author?'撮影：'+scene.author:'本作品の生成背景（実写ではありません）';
+    credit.hidden=false;
+  }
+  let rendererStopped=false, fallbackTicket=0;
+  function loadFallback(scene,allowFallback=true){
+    picker.value=scene.id;
+    const ticket=++fallbackTicket,source=new Image();
+    source.onload=()=>{
+      if(ticket!==fallbackTicket)return;
+      fallback.src=scene.src;fallback.alt=scene.label;shown=scene;showCredit(scene);
+    };
+    source.onerror=()=>{
+      if(ticket!==fallbackTicket)return;
+      if(shown){picker.value=shown.id;sceneFailure(true);}
+      else if(allowFallback&&scene!==defaultScene)loadFallback(defaultScene,false);
+      else sceneFailure(false);
+    };
+    source.src=scene.src;
+  }
+  function showPhotoMode(message,canRetry){
+    if(rendererStopped)return;
+    rendererStopped=true;
+    const disabled=['#reset','#fog-light','#fog-normal','#fog-heavy','#pane-specks'].map(sel=>document.querySelector(sel));
+    const moveFocus=disabled.includes(document.activeElement);
+    disabled.forEach(button=>{button.disabled=true;});
+    document.querySelector('#wipe-hint').hidden=true;
+    canvas.hidden=true;
+    fallback.hidden=false;
+    const note=document.querySelector('#window-render-note'),retry=document.querySelector('#window-render-retry');
+    note.querySelector('span').textContent=message;
+    note.hidden=false;
+    retry.hidden=!canRetry;
+    if(canRetry){retry.addEventListener('click',()=>location.reload());if(moveFocus)retry.focus();}
+    if(shown){fallback.src=shown.src;fallback.alt=shown.label;picker.value=shown.id;}
+    else loadFallback(requested);
+    status.textContent='Scenery only';
+    document.querySelector('#gl').textContent='WebGL2 inactive';
+  }
+  // Only one picker handler, including after a context loss while a photo request is pending.
+  picker.addEventListener('change',()=>{
+    const next=scenes.find(s=>s.id===picker.value);
+    if(!next)return;
+    if(rendererStopped)loadFallback(next);
+    else if(next!==requested)loadScene(next);
+  });
+  let gl;
+  try{gl=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'});}
+  catch{showPhotoMode('描画を開始できませんでした。景色は見られます。',true);return;}
+  if(!gl){showPhotoMode('このブラウザでは景色のみ表示します。',false);return;}
+  canvas.addEventListener('webglcontextlost',()=>{
+    // Keep the last displayed photo. Reopening is explicit; do not auto-reload or resume a lost context.
+    showPhotoMode('描画が止まりました。描き直すには、窓を開き直してください。',true);
+  });
+  const vs = `#version 300 es
+  in vec2 p; out vec2 uv; void main(){ uv=p*.5+.5; gl_Position=vec4(p,0.,1.); }`;
+  const fs = `#version 300 es
+  precision highp float; in vec2 uv; out vec4 outColor;
+  uniform sampler2D photo; uniform sampler2D wipeMap; uniform vec2 res; uniform float time; uniform int candidate;
+  uniform vec4 drops[4];
+  uniform vec4 fingerDrops[8]; uniform int fingerCount; uniform vec2 cssRes;
+  uniform vec4 wake; uniform int opticalMode; uniform int dimScene;
+  uniform float fogGain; uniform int paneSpecks; uniform float speckTime; uniform vec2 photoScale;
+  float cellHash(uvec2 g,uint salt){
+    uint k=g.x*374761393u+g.y*668265263u+salt*2246822519u;
+    k=(k^(k>>13u))*1274126177u;
+    return float((k^(k>>16u))&65535u)/65536.;
+  }
+  float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+  float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y); }
+  vec3 sceneLod(vec2 q,float level){
+    vec3 s=textureLod(photo,clamp((q-.5)*photoScale+.5,vec2(.001),vec2(.999)),level).rgb;
+    return dimScene==0?s:pow(s,vec3(1.32))*vec3(.51,.58,.65);
+  }
+  vec3 scene(vec2 q){ return sceneLod(q,0.); }
+  void main(){
+    // Photo upload performs the single source-row flip; sample both textures in pane UV space.
+    vec2 q=uv; vec2 px=1./res;
+    float m=texture(wipeMap,uv).r;
+    vec2 panePx=uv*cssRes;
+    uvec2 grid=uvec2(floor(panePx/24.));
+    float seed=cellHash(grid,1u);
+    vec2 centerPx=(vec2(grid)+vec2(.19+.62*cellHash(grid,2u),.19+.62*cellHash(grid,3u)))*24.;
+    float r=mix(.60,1.85,cellHash(grid,4u));
+    vec2 d=(panePx-centerPx)/vec2(r,r*.93);
+    float sd=length(d);
+    float speck=0.;
+    if(paneSpecks==1 && seed>.94 && sd<1.25){
+      // Sample just beyond the bead's own cleared footprint. A broad finger wipe removes it.
+      vec2 c=centerPx/cssRes;
+      vec2 delta=vec2(3.6)/cssRes;
+      float around=max(max(texture(wipeMap,c+vec2(delta.x,0.)).r,texture(wipeMap,c-vec2(delta.x,0.)).r),
+                       max(texture(wipeMap,c+vec2(0.,delta.y)).r,texture(wipeMap,c-vec2(0.,delta.y)).r));
+      float start=.36+1.25*cellHash(grid,5u);
+      speck=smoothstep(start,start+.18,speckTime)*smoothstep(.17,.44,around);
+      m*=1.-speck*(1.-smoothstep(.48,1.18,sd))*.88;
+    }
+    float grain=noise(uv*vec2(180.,110.))*.13 + noise(uv*vec2(38.,26.))*.18;
+    float fog=clamp(m*(.76+grain)*fogGain,0.,.98);
+    if(fogGain<=1.) fog=min(fog,.92);
+    vec3 crisp=scene(q);
+    // Scatter the scene, not the beads or the wipe mask. Use a CSS-scale
+    // footprint so the effect does not disappear on retina/mobile panes.
+    float radius=clamp(min(cssRes.x,cssRes.y)*.060,20.,34.);
+    radius*=clamp(fogGain,.62,1.20);
+    vec2 offsets=vec2(radius)/cssRes;
+    vec2 sourcePerCss=vec2(textureSize(photo,0))*photoScale/cssRes;
+    float level=max(0.,log2(radius*max(sourcePerCss.x,sourcePerCss.y)*.85));
+    vec3 blur=.25*(sceneLod(q+offsets*vec2(.66,.28),level)+
+                    sceneLod(q+offsets*vec2(-.28,.66),level)+
+                    sceneLod(q+offsets*vec2(-.66,-.28),level)+
+                    sceneLod(q+offsets*vec2(.28,-.66),level));
+    vec3 mist=mix(blur,vec3(.70,.76,.77),.24+grain*.28);
+    vec3 col=mix(crisp,mist,smoothstep(0.,.98,fog));
+    float edge=abs(mix(texture(wipeMap,uv+vec2(px.x*2.,0.)).r,texture(wipeMap,uv-vec2(px.x*2.,0.)).r,.5)-m);
+    col+=vec3(.16,.22,.22)*smoothstep(.08,.36,edge)*(1.-m)*(dimScene==0?.7:.38);
+    // Small stationary condensation beads; an inexpensive deterministic grid with sparse accents.
+    // The blank area left by a moving bead (and a user's wipe) suppresses this layer.
+    float trailMask=0.;
+    if(opticalMode==2 && m>.03){
+      vec2 g=uv*vec2(82.,57.);
+      vec2 id=floor(g);
+      float seed=hash(id+vec2(31.,11.));
+      if(seed>.36){
+        vec2 center=vec2(.26+.48*hash(id+12.),.23+.49*hash(id+71.));
+        vec2 v=(fract(g)-center)*vec2(1.,.88);
+        float radius=mix(.05,.20,seed*seed);
+        float sd=length(v)/radius;
+        float aa=clamp(length(res.x<520.?vec2(.16,.16):vec2(.09,.09)),.10,.24);
+        float shape=1.-smoothstep(1.-aa,1.+aa,sd);
+        float edgelets=shape*smoothstep(.46,.88,sd)*smoothstep(-.26,.61,dot(v/radius,vec2(-.8,-.6)));
+        col*=1.-shape*.11*m;
+        col+=vec3(.31,.37,.42)*edgelets*m;
+      }
+    }
+    // Render-only wet history. Transparent where the user has already wiped.
+    // Wide B crosses the shoulder gradually instead of starting at the drop's centerline.
+    float joinRadius=drops[0].w;
+    float wakeStart=opticalMode==3?wake.y-joinRadius*.35:wake.y;
+    if(wake.w>0. && uv.y>=wakeStart && uv.y<=wake.z && abs(uv.x-wake.x)<(opticalMode==3?.035:(opticalMode==0?.009:.016))){
+      float along=clamp((uv.y-wake.y)/max(wake.z-wake.y,.001),0.,1.);
+      float taper=1.-smoothstep(.001,.009,abs(uv.x-wake.x));
+      float age=1.-smoothstep(.10,1.,along);
+      if(opticalMode==0){
+        col=mix(col,crisp,.54*wake.w*taper*age*smoothstep(.06,.78,m));
+      }else{
+        // The track connects behind the bead, then narrows and thins with age.
+        float bend=opticalMode==2?sin(uv.y*58.)*.00105*smoothstep(.0,.12,along):0.;
+        float jitter=opticalMode==2?noise(vec2(uv.y*97.,23.)):0.5;
+        float coreWidth=mix(.0088,.0030,smoothstep(.02,.9,along))*mix(.79,1.13,jitter);
+        if(opticalMode==3){
+          // Use the drop's actual horizontal footprint, not a fixed screen width.
+          // Behind the shoulder the track stays nearly as wide as the bead; only the far end thins.
+          coreWidth=drops[0].z*mix(.849,.611,smoothstep(.45,1.,along));
+        }
+        float cent=uv.x-wake.x-bend;
+        float cover=1.-smoothstep(coreWidth*(opticalMode==3?.74:.28), coreWidth*1.08,abs(cent));
+        float head=1.-smoothstep(.85,1.,along);
+        float join=opticalMode==3?smoothstep(-.35*joinRadius,.45*joinRadius,uv.y-wake.y):1.;
+        trailMask=cover*head*wake.w*smoothstep(.06,.78,m)*join;
+        vec3 trackColor=opticalMode==2?scene(q+vec2(cent*.11,0.)):crisp;
+        col=mix(col,trackColor,trailMask*mix(.74,.97,1.-along));
+        if(opticalMode==2){
+          float edgeWet=smoothstep(coreWidth*.54,coreWidth*.83,-cent)*(1.-smoothstep(coreWidth*.83,coreWidth*1.24,-cent));
+          col+=vec3(.13,.16,.19)*edgeWet*head*wake.w*m*mix(.23,.71,jitter);
+        }
+      }
+    }
+    float glassCoverage=trailMask;
+    for(int i=0;i<4;i++){
+      vec2 delta=(uv-drops[i].xy)/drops[i].zw;
+      // In pane UV, +Y is screen-up. The narrow trail stays behind the falling bead.
+      if(abs(delta.x)>1. || delta.y< -1. || delta.y>2.7) continue;
+      if(opticalMode==2){
+        // Contact line tapers toward the trailing side and bulges at the leading end.
+        float taperShape=mix(1.17,.82,smoothstep(-.55,.88,delta.y));
+        delta.x=(delta.x-delta.y*(i==0?-.07:.10))/taperShape;
+        delta.y*=i==0?1.:mix(1.12,.87,float(i)/3.);
+      }
+      float wet=smoothstep(.06,.78,m);
+      float tailWidth=mix(.17,.05,smoothstep(.70,2.7,delta.y));
+      float trail=(1.-smoothstep(0.,tailWidth,abs(delta.x)))
+                  *smoothstep(.72,1.12,delta.y)*(1.-smoothstep(1.28,2.7,delta.y));
+      col=mix(col,crisp,trail*wet*(opticalMode==2?.32:.22)*(1.-trailMask));
+      float d=length(delta);
+      if(d>=1.) continue;
+      float body=1.-smoothstep(.82,1.,d);
+      glassCoverage=max(glassCoverage,body);
+      float lens=exp(-d*d*2.3)*body;
+      float glass=mix(.52,1.,wet); // A bead stays visible over the track it just cleared.
+      vec2 warp=vec2(delta.x,-delta.y)*lens*(candidate==0?.022:.013)*glass;
+      if(opticalMode==2) warp+=vec2(-delta.y*.002,-.004)*body*glass;
+      col=mix(col,scene(q+warp),lens*(candidate==0?.67:.49)*glass);
+      // Darken the refracted scene on the thick lower edge without adding pigment.
+      float darkPocket=exp(-dot((delta-vec2(.24,-.43))*vec2(1.50,1.02),(delta-vec2(.24,-.43))*vec2(1.50,1.02))*4.8)*body;
+      col*=1.-darkPocket*(opticalMode==2?.37:.29)*glass;
+      float axial=smoothstep(-.17,.78,-delta.y);
+      float leadingAxis=(delta.x+.06+delta.y*.08)*2.6;
+      float leadingBand=exp(-leadingAxis*leadingAxis)*axial*body;
+      col*=1.-leadingBand*.24*glass;
+      float rim=smoothstep(.74,.83,d)*(1.-smoothstep(.855,.945,d));
+      float side=smoothstep(.45,.77,abs(delta.x))*smoothstep(-.92,-.58,delta.y)*(1.-smoothstep(-.18,.0,delta.y));
+      float asym=mix(.38,1.,1.-smoothstep(-.16,.43,delta.x));
+      if(opticalMode==2){
+        side*=mix(.34,1.,smoothstep(-.74,-.23,delta.y));
+        asym=mix(.13,1.,1.-smoothstep(-.3,.43,delta.x));
+      }
+      col=mix(col,vec3(.96,.985,1.),rim*side*.46*glass*asym*(candidate==0?1.:.76));
+      vec2 tip=(delta-vec2(-.16,-.70))*vec2(.82,1.25); float glint=exp(-dot(tip,tip)*62.)*body*(1.-smoothstep(-.38,-.22,delta.y));
+      col=mix(col,vec3(.88,.93,.95),glint*(candidate==0?.32:.22)*glass);
+    }
+
+    if(speck>.002 && glassCoverage<.065){
+      float aa=clamp(.72*cssRes.x/(res.x*r),.12,.40);
+      float body=1.-smoothstep(1.-aa,1.+aa,sd);
+      float glass=body*speck*(1.-smoothstep(.005,.065,glassCoverage));
+      vec2 bend=vec2(d.x,-d.y)*r/cssRes*.48;
+      col=mix(col,scene(q+bend),glass*.42);
+      col*=1.-glass*.21*smoothstep(-.5,.45,-d.y);
+      float gleam=smoothstep(.20,.74,dot(d,vec2(-.72,.69)));
+      col=mix(col,vec3(.88,.93,.96),glass*gleam*(dimScene==0?.40:.50));
+    }
+    if(fingerCount>0) for(int i=0;i<8;i++){
+      if(i>=fingerCount) break;
+      vec4 bead=fingerDrops[i]; float r=bead.z;
+      if(r<.18) continue;
+      vec2 d=(uv-bead.xy)*cssRes/vec2(r,r*mix(1.,1.30,clamp(bead.w,0.,1.)));
+      if(abs(d.x)>1.01||abs(d.y)>1.01) continue;
+      float sd=length(d); float body=1.-smoothstep(.74,1.,sd); float lens=body*exp(-sd*sd*1.65);
+      vec2 localWarp=vec2(d.x,-d.y)*lens*vec2(r/cssRes.x,r/cssRes.y)*.9;
+      col=mix(col,scene(q+localWarp),lens*.63);
+      float under=exp(-dot(d-vec2(.26,-.36),d-vec2(.26,-.36))*4.9)*body;
+      col*=1.-under*.30;
+      float glint=smoothstep(.52,.78,sd)*(1.-smoothstep(.81,1.,sd))*smoothstep(.0,.7,dot(d,vec2(-.66,-.72)));
+      col=mix(col,vec3(.95,.98,1.),glint*.50);
+    }
+    outColor=vec4(col,1.);
+  }`;
+  function compile(type, src){ const s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s); if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+  let prog;
+  try{
+    prog=gl.createProgram();gl.attachShader(prog,compile(gl.VERTEX_SHADER,vs));gl.attachShader(prog,compile(gl.FRAGMENT_SHADER,fs));gl.linkProgram(prog);
+    if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(prog));
+    gl.useProgram(prog);
+  }catch{showPhotoMode('描画を開始できませんでした。景色は見られます。',true);return;}
+  const quad=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,quad); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
+  const loc=gl.getAttribLocation(prog,'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+  const tex=(unit)=>{ const t=gl.createTexture(); gl.activeTexture(gl.TEXTURE0+unit); gl.bindTexture(gl.TEXTURE_2D,t); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE); return t; };
+  const wakeLoc=gl.getUniformLocation(prog,'wake');
+  const fingerLoc=gl.getUniformLocation(prog,'fingerDrops[0]'), fingerCountLoc=gl.getUniformLocation(prog,'fingerCount'), cssResLoc=gl.getUniformLocation(prog,'cssRes');
+  const modeLoc=gl.getUniformLocation(prog,'opticalMode'), dimLoc=gl.getUniformLocation(prog,'dimScene');
+  const fogGainLoc=gl.getUniformLocation(prog,'fogGain'), paneSpecksLoc=gl.getUniformLocation(prog,'paneSpecks');
+  const speckTimeLoc=gl.getUniformLocation(prog,'speckTime'),photoScaleLoc=gl.getUniformLocation(prog,'photoScale');
+  const photoTex=tex(0), wipeTex=tex(1); gl.uniform1i(gl.getUniformLocation(prog,'photo'),0); gl.uniform1i(gl.getUniformLocation(prog,'wipeMap'),1);
+  const wipe=document.createElement('canvas'), ctx=wipe.getContext('2d',{willReadFrequently:true});
+  if(!ctx){showPhotoMode('描画を開始できませんでした。景色は見られます。',true);return;}
+  let maskInitialized=false, dirty=null, waterDirty=[], cssWidth=1,cssHeight=1;
+  function size(){
+    if(rendererStopped)return;
+    const r=canvas.getBoundingClientRect(), d=Math.min(devicePixelRatio||1,2);
+    cssWidth=Math.max(1,r.width);cssHeight=Math.max(1,r.height);
+    const w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));
+    if(!maskInitialized||canvas.width!==w||canvas.height!==h){
+      const oldW=wipe.width,oldH=wipe.height;
+      let previous=null;
+      if(maskInitialized){previous=document.createElement('canvas');previous.width=oldW;previous.height=oldH;previous.getContext('2d').drawImage(wipe,0,0);}
+      canvas.width=w;canvas.height=h;wipe.width=w;wipe.height=h;
+      if(previous)ctx.drawImage(previous,0,0,oldW,oldH,0,0,w,h);else{ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);}
+      gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,wipeTex);
+      // R8 has one byte per texel; typed-array rows are bottom-first, so no implicit flip and alignment 1.
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,w,h,0,gl.RED,gl.UNSIGNED_BYTE,grayMaskForGL(0,0,w,h));
+      maskInitialized=true;dirty=null;waterDirty=[];previousDrops=[];previousWater.clear();speckRow=0;
+    }
+    gl.viewport(0,0,canvas.width,canvas.height);
+  }
+  function markWipe(ax,ay,bx,by,margin,small=false,now=performance.now()){
+    const left=Math.max(0,Math.floor(Math.min(ax,bx)-margin));
+    const top=Math.max(0,Math.floor(Math.min(ay,by)-margin));
+    const right=Math.min(wipe.width,Math.ceil(Math.max(ax,bx)+margin));
+    const bottom=Math.min(wipe.height,Math.ceil(Math.max(ay,by)+margin));
+    if(right<=left||bottom<=top)return;
+    protectMist(ax,ay,bx,by,margin,left,top,right,bottom,now);
+    if(small){waterDirty.push([left,top,right,bottom]);return;}
+    dirty=dirty?[Math.min(left,dirty[0]),Math.min(top,dirty[1]),Math.max(right,dirty[2]),Math.max(bottom,dirty[3])]:[left,top,right,bottom];
+  }
+  function uploadWipe(){
+    if(!dirty && !waterDirty.length)return;
+    const rects=dirty?[dirty,...waterDirty.filter(([l,t,r,b])=>l<dirty[0]||t<dirty[1]||r>dirty[2]||b>dirty[3])]:waterDirty;
+    waterDirty=[];dirty=null;
+    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,wipeTex);
+    // DOM dirty rectangles are top-down. GL's Y offset and typed-array rows are bottom-first.
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+    for(const [x,y,right,bottom] of rects){
+      const w=right-x,h=bottom-y;
+      gl.texSubImage2D(gl.TEXTURE_2D,0,x,wipe.height-bottom,w,h,gl.RED,gl.UNSIGNED_BYTE,grayMaskForGL(x,y,w,h));
+    }
+  }
+  function grayMaskForGL(x0,y0,w,h){
+    const im=ctx.getImageData(x0,y0,w,h),a=new Uint8Array(w*h);
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++)a[y*w+x]=im.data[((h-1-y)*w+x)*4];
+    return a;
+  }
+  let img=null, sceneTicket=0;
+  function loadScene(scene,allowFallback=true){
+    requested=scene;picker.value=scene.id;const ticket=++sceneTicket;
+    const source=new Image();
+    source.onload=()=>{
+      if(rendererStopped||ticket!==sceneTicket)return;
+      gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,photoTex);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,source);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+      img=source;shown=scene;showCredit(scene);
+      size();status.textContent=scene.label+' · drag to wipe';document.querySelector('#gl').textContent='WebGL2 active';
+    };
+    source.onerror=()=>{
+      if(rendererStopped||ticket!==sceneTicket)return;
+      if(shown){requested=shown;picker.value=shown.id;status.textContent='Scenery unavailable; kept '+shown.label;sceneFailure(true);}
+      else if(allowFallback&&scene!==defaultScene)loadScene(defaultScene,false);
+      else {status.textContent='Scenery failed to load; try another scene.';sceneFailure(false);}
+    };
+    source.src=scene.src;
+  }
+  loadScene(requested);
+  let candidate=0; const buttons=[document.querySelector('#c'),document.querySelector('#d')];
+  function setCandidate(n){candidate=n; buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===n)));document.querySelector('#variant').textContent=n===0?'C · stronger lens / crisp rim':'D · softer lens / softer glint';}
+  buttons.forEach((b,i)=>b.addEventListener('click',()=>setCandidate(i)));
+  const compareButtons=['#base','#clear','#photo','#wide'].map(sel=>document.querySelector(sel));
+  const bgBtn=document.querySelector('#background');
+  let opticalMode=3,dimScene=0;
+  let fogGain=1, paneSpecks=1;
+  const fogButtons=['#fog-light','#fog-normal','#fog-heavy'].map(sel=>document.querySelector(sel));
+  const fogGains=[.63,1.,1.36];
+  fogButtons.forEach((btn,i)=>btn.addEventListener('click',()=>{
+    fogGain=fogGains[i]; fogButtons.forEach((item,j)=>item.setAttribute('aria-pressed',String(i===j)));
+  }));
+  const paneSpecksButton=document.querySelector('#pane-specks');
+  paneSpecksButton.addEventListener('click',()=>{
+    paneSpecks=1-paneSpecks; paneSpecksButton.setAttribute('aria-pressed',String(paneSpecks===1));
+  });
+  function setMode(n){ opticalMode=n; compareButtons.forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===n))); }
+  compareButtons.forEach((btn,i)=>btn.addEventListener('click',()=>setMode(i)));
+  bgBtn.addEventListener('click',()=>{dimScene=1-dimScene;bgBtn.setAttribute('aria-pressed',String(!!dimScene));});
+function makeFingerWater(){
+ const beads=[],out=new Float32Array(8*4);
+ const radius=20,maxBeads=8;
+ let carry=0,walked=0,hit=0,shift=0,targetShift=0,mainGain=0,phase=-1,born=0,lastTime=null;
+ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+ function reset(){beads.length=0;carry=walked=hit=shift=targetShift=mainGain=born=0;phase=-1;lastTime=null;}
+ function begin(){carry=walked=0;}
+ function end(){carry=walked=0;}
+ function spawn(x,y,water,at,w,h){
+   if(water<.21||beads.length>=maxBeads||x<10||x>w-10||y<10||y>h-10)return false;
+   beads.push({x:x/w,y:y/h,water,at,id:born});return true;
+ }
+ function sweep(a,b,w,h,at,moisture,main){
+   const ax=a.x*w,ay=a.y*h,dx=(b.x-a.x)*w,dy=(b.y-a.y)*h,len=Math.hypot(dx,dy);
+   if(len<.4||w<=0||h<=0)return;
+   const close=(x,y)=>{const t=clamp(((x-ax)*dx+(y-ay)*dy)/(len*len),0,1);return Math.hypot(ax+dx*t-x,ay+dy*t-y);};
+   const brush=radius*.8,lead=Math.min(.88,15/len+.21);
+   const x=ax+dx*lead,y=ay+dy*lead,nx=dy/len,ny=-dx/len;
+   const available=(moisture(x+nx*brush,y+ny*brush)+moisture(x-nx*brush,y-ny*brush))*.5;
+   carry=clamp(carry+Math.min(len,56)*available*.027,0,1.2);
+   const spacing=27,steps=Math.floor((walked+len)/spacing);
+   for(let j=0;j<Math.min(steps,4);j++){
+     const along=(spacing-walked+j*spacing)/len;born++;const deposit=Math.min(.84,carry);
+     // Finger beads are born on the just-cleared stroke centerline; they can drift later.
+     if(spawn(ax+dx*along,ay+dy*along,deposit,at,w,h))carry-=deposit;
+   }
+   walked=(walked+len)%spacing;
+   if(main&&main.visible&&close(main.x*w,main.y*h)<radius+main.rx*w&&at>=hit){
+     const dir=Math.abs(dx)>.5?Math.sign(dx):Math.sign((b.x-main.x)*w)||1;
+     targetShift=clamp(targetShift+dir*.024,-.043,.043);mainGain=clamp(mainGain+.23+carry*.19,0,.62);carry*=.46;hit=at+160;
+   }
+   for(const drop of beads){
+     if(at-drop.at>=155&&(!drop.hitUntil||at>=drop.hitUntil)&&close(drop.x*w,drop.y*h)<radius+5&&carry>.07){
+       drop.x=clamp(drop.x+Math.sign(dx)*.003,.03,.97);drop.water=clamp(drop.water+carry*.21,0,1.3);carry*=.65;drop.hitUntil=at+100;
+     }
+   }
+ }
+ function frame(now,w,h,main){
+   const dt=Math.min(50,Math.max(0,lastTime===null?0:now-lastTime));lastTime=now;
+   if(main.phase<phase){shift=targetShift=mainGain=0;hit=0;}phase=main.phase;
+   shift+=(targetShift-shift)*(1-Math.exp(-dt/150));targetShift*=Math.exp(-dt/1750);
+   if(beads.length)out.fill(0);
+   for(let i=beads.length-1;i>=0;i--){
+     const d=beads[i],age=now-d.at;
+     const moves=d.water>.36, radius=2+3.5*Math.sqrt(d.water);
+      if((!moves&&age>=3650)||d.y-radius/h>=1){beads.splice(i,1);continue;}
+     const slip=Math.min(1,Math.max(0,(age-320)/540));
+     if(d.water>.36)d.y+=dt*slip*(.012+.062*d.water)/1000;
+     if(age>160&&main.visible&&Math.hypot((d.x-main.x-shift)*w,(d.y-main.y)*h)<Math.min(main.rx*w,main.ry*h)*.82){
+       mainGain=Math.min(.62,mainGain+d.water*.22);beads.splice(i,1);
+     }
+   }
+   // Keep the lower bead's position and history so a merge cannot teleport a trail.
+   for(let i=0;i<beads.length;i++)for(let j=i+1;j<beads.length;){
+     const a=beads[i],b=beads[j],touch=2.25+2.25*(Math.sqrt(a.water)+Math.sqrt(b.water));
+     if(now-a.at<160||now-b.at<160||Math.hypot((a.x-b.x)*w,(a.y-b.y)*h)>touch){j++;continue;}
+     const keep=a.y>=b.y?a:b;
+     keep.water=Math.min(2.2,a.water+b.water);keep.at=Math.min(keep.at,now-320);
+     beads[i]=keep;beads.splice(j,1);
+   }
+   for(let i=0;i<beads.length;i++){
+     const b=beads[i],age=now-b.at,alpha=clamp(age/150,0,1)*(b.water>.36?1:clamp((3650-age)/880,0,1));
+     if(alpha>=.015)out.set([b.x,1-b.y,(2+3.5*Math.sqrt(b.water))*alpha,b.water],i*4);
+   }
+   return {out,count:beads.length,shift,gain:mainGain,beads};
+ }
+ return {reset,begin,end,sweep,frame};
+}
+
+  const water=makeFingerWater();
+  const dwellMs=14000, recoveryInterval=900;
+  // Normalized zones keep recovery timestamps aligned with the mask after resize.
+  const mistCols=64,mistRows=48,mistUntil=new Float64Array(mistCols*mistRows);
+  // Uploads still use an enclosing rectangle; recovery follows the painted capsule.
+  function protectMist(ax,ay,bx,by,margin,left,top,right,bottom,now){
+    const {width,height}=wipe,dx=bx-ax,dy=by-ay,lengthSq=dx*dx+dy*dy,rr=margin*margin;
+    const y0=Math.max(0,Math.floor(top*mistRows/height));
+    const y1=Math.min(mistRows,Math.ceil(bottom*mistRows/height));
+    const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+    // Clip the segment to this row plus brush radius to visit only nearby cells.
+    function span(t,b){
+      if(dy===0)return ay>=t&&ay<=b?[0,1]:null;
+      const u=(t-ay)/dy,v=(b-ay)/dy,lo=Math.max(0,Math.min(u,v)),hi=Math.min(1,Math.max(u,v));
+      return lo<=hi?[lo,hi]:null;
+    }
+    function xDistance(x,l,r){return x-clamp(x,l,r);}
+    function pointHits(x,y,l,t,r,b){
+      return xDistance(x,l,r)**2+(y-clamp(y,t,b))**2<=rr;
+    }
+    function cornerHits(x,y){
+      const u=lengthSq?clamp(((x-ax)*dx+(y-ay)*dy)/lengthSq,0,1):0;
+      return (x-ax-u*dx)**2+(y-ay-u*dy)**2<=rr;
+    }
+    for(let y=y0;y<y1;y++){
+      const t=Math.floor(y*height/mistRows),b=Math.floor((y+1)*height/mistRows);
+      if(t===b)continue;
+      const wide=span(t-margin,b+margin);
+      if(!wide)continue;
+      const xa=ax+wide[0]*dx,xb=ax+wide[1]*dx;
+      const x0=Math.max(0,Math.floor(Math.max(left,Math.min(xa,xb)-margin)*mistCols/width));
+      const x1=Math.min(mistCols,Math.ceil(Math.min(right,Math.max(xa,xb)+margin)*mistCols/width));
+      const row=span(t,b),a=row?ax+row[0]*dx:0,z=row?ax+row[1]*dx:0;
+      for(let x=x0;x<x1;x++){
+        const l=Math.floor(x*width/mistCols),r=Math.floor((x+1)*width/mistCols);
+        if(l===r)continue;
+        // Segment intersection, closest endpoint, or closest rectangle corner.
+        if((row&&Math.max(a,z)>=l&&Math.min(a,z)<=r)||
+            pointHits(ax,ay,l,t,r,b)||pointHits(bx,by,l,t,r,b)||
+            cornerHits(l,t)||cornerHits(l,b)||cornerHits(r,t)||cornerHits(r,b))
+          mistUntil[y*mistCols+x]=now+dwellMs;
+      }
+    }
+  }
+  let condensationStart=null, nextRecovery=Infinity, recoveryTicks=0, waterMarks=0, speckMarks=0, speckRow=0;
+  let previousDrops=[],previousWater=new Map(),waterT=0,wakeSince=0,pointer=null,last=null,strokes=0,lastWater={shift:0,gain:0};
+  function stopPointer(id){if(id!==pointer)return;pointer=null;last=null;water.end();}
+  document.querySelector('#reset').addEventListener('click',()=>{
+    if(pointer!==null){const id=pointer;stopPointer(id);if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);}
+    water.reset();lastWater={shift:0,gain:0};wakeSince=performance.now();
+    condensationStart=wakeSince; nextRecovery=Infinity; recoveryTicks=waterMarks=speckMarks=speckRow=0;
+    previousDrops=[];previousWater.clear();waterT=0;mistUntil.fill(0);ctx.fillStyle='#fff';ctx.fillRect(0,0,wipe.width,wipe.height);dirty=[0,0,wipe.width,wipe.height];
+  });
+  function moisture(x,y){
+    if(x<0||x>=cssWidth||y<0||y>=cssHeight)return 0;
+    return ctx.getImageData(Math.floor(x/cssWidth*wipe.width),Math.floor(y/cssHeight*wipe.height),1,1).data[0]/255;
+  }
+  function mainBody(now){
+    const m=mainDrop(now);return {phase:m.phase,visible:m.phase<5750&&m.y+.080>0,x:.22,y:1-m.y,rx:.023+.005*m.merge,ry:.050+.017*m.merge};
+  }
+  function point(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height};}
+  function wipeTo(a,b){const sx=wipe.width/cssWidth,sy=wipe.height/cssHeight,ax=a.x*cssWidth,ay=a.y*cssHeight,bx=b.x*cssWidth,by=b.y*cssHeight;ctx.save();ctx.setTransform(sx,0,0,sy,0,0);ctx.lineCap='round';ctx.lineJoin='round';if(Math.hypot(ax-bx,ay-by)<.5){ctx.fillStyle='rgba(0,0,0,.96)';ctx.beginPath();ctx.arc(ax,ay,15,0,Math.PI*2);ctx.fill();ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.arc(ax,ay,21,0,Math.PI*2);ctx.fill();}else{ctx.strokeStyle='rgba(0,0,0,.96)';ctx.lineWidth=30;ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();ctx.strokeStyle='rgba(0,0,0,.28)';ctx.lineWidth=42;ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();}ctx.restore();markWipe(ax*sx,ay*sy,bx*sx,by*sy,21*Math.max(sx,sy)+2);}
+  canvas.addEventListener('pointerdown',e=>{
+    if(rendererStopped)return;
+    if(pointer!==null||e.button!==0||!maskInitialized)return;
+    if(nextRecovery===Infinity)nextRecovery=performance.now()+dwellMs;
+    pointer=e.pointerId;last=point(e);water.begin();canvas.setPointerCapture(e.pointerId);wipeTo(last,last);strokes++;
+  });
+  canvas.addEventListener('pointermove',e=>{
+    if(rendererStopped)return;
+    if(pointer!==e.pointerId||!last)return;
+    const p=point(e),now=performance.now(),m=mainBody(now);m.x+=lastWater.shift;
+    wipeTo(last,p);water.sweep(last,p,cssWidth,cssHeight,now,moisture,m);last=p;
+  });
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>stopPointer(e.pointerId));
+  window.addEventListener('resize',size);
+  let frames=[],lastFrame=performance.now(),frameCount=0;
+  function mainDrop(ms){
+    const phase=((ms%8000)+8000)%8000;
+    const t=Math.min(1,Math.max(0,(phase-1250)/3600));
+    const y=.80-1.02*t*t;
+    // A tiny parked bead is absorbed when the falling bead reaches its spot.
+    const merge=Math.min(1,Math.max(0,(.575-y)/.065));
+    return {phase,y,merge};
+  }
+  function cellHash(x,y,salt){
+    let k=(Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(salt,2246822519))>>>0;
+    k=Math.imul(k^(k>>>13),1274126177)>>>0;return ((k^(k>>>16))&65535)/65536;
+  }
+  function stamp(a,b,r,now){
+    const sx=wipe.width/cssWidth,sy=wipe.height/cssHeight;
+    const ax=a.x*sx,ay=a.y*sy,bx=b.x*sx,by=b.y*sy;
+    const scale=(sx+sy)*.5;
+    ctx.lineCap='round';ctx.lineJoin='round';
+    if(Math.hypot(ax-bx,ay-by)<.04){
+      ctx.fillStyle='rgba(0,0,0,.58)';ctx.beginPath();ctx.arc(ax,ay,r*scale,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='rgba(0,0,0,.43)';ctx.beginPath();ctx.arc(ax,ay,r*.62*scale,0,Math.PI*2);ctx.fill();
+    }else for(const [opacity,halfwidth] of [[.19,r],[.55,r*.65]]){
+      ctx.strokeStyle='rgba(0,0,0,'+opacity+')';ctx.lineWidth=halfwidth*2*scale;
+      ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
+    }
+    markWipe(ax,ay,bx,by,r*scale+2,true,now);
+    if(nextRecovery===Infinity)nextRecovery=now+dwellMs;
+  }
+  function recordDrops(vals,now){
+    if(now-waterT<28)return;
+    waterT=now;
+    for(let i=0;i<4;i++){
+      const [x,y,rx]=vals.slice(i*4,i*4+3),cur={x:x*cssWidth,y:Math.min(cssHeight,(1-y)*cssHeight)};
+      const valid=y<=1&&(y>=0||(i===0&&y>-.080)),old=previousDrops[i];
+      if(valid){
+        const move=old?Math.hypot(cur.x-old.x,cur.y-old.y):Infinity;
+        if(move>=.85){const r=Math.max(1.35,rx*cssWidth*(i===0?.54:.47));
+          stamp(old&&move<Math.max(12,cssHeight*.095)?old:cur,cur,r,now);waterMarks++;}
+        if(!old||move>=.85)previousDrops[i]=cur;
+      }else previousDrops[i]=null;
+    }
+    const next=new Map();
+    for(const bead of lastWater.beads??[]){
+      const cur={x:bead.x*cssWidth,y:bead.y*cssHeight},old=previousWater.get(bead.id);
+      const move=old?Math.hypot(cur.x-old.x,cur.y-old.y):Infinity;
+      if(move>=.62){
+        const r=2+3.5*Math.sqrt(bead.water);
+        stamp(old&&move<20?old:cur,cur,r,now);waterMarks++;
+      }
+      next.set(bead.id,move>=.62?cur:old);
+    }
+    previousWater=next;
+  }
+  function seedSpecks(now,age){
+    if(!paneSpecks||age<1.8)return;
+    const n=Math.ceil(cssHeight/24);
+    if(speckRow>=n)return;
+    // Stagger the write work over frames. The shader picks the same visible points.
+    for(let stop=Math.min(n,speckRow+3);speckRow<stop;speckRow++)for(let x=0;x<Math.ceil(cssWidth/24);x++){
+      const y=speckRow;if(cellHash(x,y,1)<=.94)continue;
+      const c={x:(x+.19+.62*cellHash(x,y,2))*24,y:cssHeight-(y+.19+.62*cellHash(x,y,3))*24};
+      if(c.x>=cssWidth||c.y<0||moisture(c.x,c.y)<.42)continue;
+      const r=.60+1.25*cellHash(x,y,4);
+      stamp(c,c,r,now);speckMarks++;
+    }
+  }
+  function advanceMist(now){
+    if(pointer!==null||now<nextRecovery)return;
+    nextRecovery=now+recoveryInterval;
+    ctx.fillStyle='rgba(255,255,255,.043)';ctx.beginPath();
+    let changed=false;
+    for(let y=0;y<mistRows;y++){
+      const y0=Math.floor(y*wipe.height/mistRows),y1=Math.floor((y+1)*wipe.height/mistRows);
+      if(y1===y0)continue;
+      for(let x=0;x<mistCols;){
+        if(mistUntil[y*mistCols+x]>now){x++;continue;}
+        const from=x++;
+        while(x<mistCols&&mistUntil[y*mistCols+x]<=now)x++;
+        const x0=Math.floor(from*wipe.width/mistCols),x1=Math.floor(x*wipe.width/mistCols);
+        if(x1>x0){ctx.rect(x0,y0,x1-x0,y1-y0);changed=true;}
+      }
+    }
+    if(changed){ctx.fill();dirty=[0,0,wipe.width,wipe.height];recoveryTicks++;}
+  }
+  function render(now){ if(rendererStopped)return; if(!img?.naturalWidth){requestAnimationFrame(render);return;} size();
+    if(condensationStart===null)condensationStart=now;
+    const speckAge=(now-condensationStart)*.001;
+    const imageAspect=img.naturalWidth/img.naturalHeight,paneAspect=cssWidth/cssHeight;
+    gl.uniform2f(photoScaleLoc,Math.min(1,paneAspect/imageAspect),Math.min(1,imageAspect/paneAspect));
+    gl.uniform1f(speckTimeLoc,speckAge);
+    advanceMist(now); seedSpecks(now,speckAge); const dt=now-lastFrame;lastFrame=now;if(dt<1000)frames.push(dt);if(frames.length>240)frames.shift();frameCount++;
+    gl.uniform2f(gl.getUniformLocation(prog,'res'),canvas.width,canvas.height);gl.uniform1f(gl.getUniformLocation(prog,'time'),now*.001);gl.uniform1i(gl.getUniformLocation(prog,'candidate'),candidate);
+    const w=canvas.width,h=canvas.height;const specs=[[.22,.26,.023,.055],[.59,.44,.032,.072],[.78,.19,.018,.042],[.42,.73,.021,.05]];
+    const vals=[];for(let i=0;i<4;i++){const [x,y,rx,ry]=specs[i];const yy=(y-((now*.000012*(i+1))%1.18)+.08+1.18)%1.18-.08; vals.push(x,yy,rx,ry);}
+    const main=mainDrop(now), prior=mainDrop(Math.max(wakeSince,now-1550));
+    const visible=main.phase<5750&&main.y+.080>0;
+    lastWater=water.frame(now,cssWidth,cssHeight,mainBody(now));
+    const flowX=.22+lastWater.shift;
+    vals.splice(0,4,flowX,visible?main.y:-.25,.023+.005*main.merge+.003*lastWater.gain,.050+.017*main.merge+.006*lastWater.gain);
+    gl.uniform1i(fingerCountLoc,lastWater.count);gl.uniform2f(cssResLoc,cssWidth,cssHeight);
+    if(lastWater.count)gl.uniform4fv(fingerLoc,lastWater.out);
+    vals.splice(4,4,.22,main.merge>=.96||!visible?-.25:.51,.012*(1-main.merge)+.001,.019*(1-main.merge)+.001);
+    recordDrops(vals,now); uploadWipe();
+    gl.uniform4fv(gl.getUniformLocation(prog,'drops[0]'),new Float32Array(vals));
+    const strength=visible&&prior.phase<=main.phase?Math.max(0,1-Math.max(0,main.phase-4450)/1200):0;
+    gl.uniform4fv(wakeLoc,new Float32Array([flowX,main.y,prior.y,strength]));
+    gl.uniform1i(modeLoc,opticalMode); gl.uniform1i(dimLoc,dimScene);
+    gl.uniform1f(fogGainLoc,fogGain); gl.uniform1i(paneSpecksLoc,paneSpecks);
+    gl.drawArrays(gl.TRIANGLES,0,6);
+    if(frameCount%45===0&&frames.length>10){const s=[...frames].sort((a,b)=>a-b);document.querySelector('#fps').textContent=`Frame time: p50 ${s[Math.floor(s.length*.5)].toFixed(1)} ms · p95 ${s[Math.floor(s.length*.95)].toFixed(1)} ms · ${canvas.width}×${canvas.height}`;}
+    requestAnimationFrame(render);
+  }
+  document.querySelector('#gl').textContent='WebGL2 compiling'; requestAnimationFrame(render);
+  const dbg=gl.getExtension('WEBGL_debug_renderer_info'); if(dbg) document.querySelector('#gl').title=gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL);
+  window.__slice={gl,canvas,strokes:()=>strokes,variant:()=>candidate,mode:()=>opticalMode,dim:()=>dimScene,water:()=>({count:lastWater.count??0,shift:lastWater.shift,gain:lastWater.gain}),trails:()=>({drops:waterMarks,specks:speckMarks,recoveries:recoveryTicks}),scene:()=>({requested:requested.id,label:shown?.label})};
+})();
+</script>
+<script>
+(() => {
+  const app = document.querySelector('#window-app');
+  const pane = document.querySelector('#pane');
+  const hud = document.querySelector('#window-hud');
+  const menu = document.querySelector('#window-menu');
+  const canvas = document.querySelector('#view');
+  const intro = document.querySelector('#window-intro');
+  const first = document.querySelector('#window-start');
+  const fullscreen = document.querySelector('#window-fullscreen');
+  const hint = document.querySelector('#wipe-hint');
+  const message = document.querySelector('#window-message');
+  const launcher = document.querySelector('#hud-launcher');
+  const messageText = message.querySelector('span');
+  let timer, idleTimer;
+  const idleDelay = 3800;
+  function pinned() {
+    return menu.open || (!intro.hidden) || !document.querySelector('#window-render-note').hidden || hud.contains(document.activeElement);
+  }
+  function setHudVisible(visible) {
+    const idle = !visible && !pinned();
+    hud.dataset.idle = String(idle);
+    hud.inert = idle;
+    launcher.dataset.visible = String(idle);
+    launcher.setAttribute('aria-expanded', String(visible));
+  }
+  function wakeControls() {
+    clearTimeout(idleTimer);
+    setHudVisible(true);
+    idleTimer = setTimeout(() => setHudVisible(false), idleDelay);
+  }
+  launcher.addEventListener('click', () => { wakeControls(); menu.querySelector('summary').focus(); });
+  document.addEventListener('pointerdown', event => { if (!launcher.contains(event.target)) wakeControls(); }, {capture:true});
+  document.addEventListener('pointermove', () => { if (hud.dataset.idle !== 'true') wakeControls(); }, {passive:true});
+  document.addEventListener('focusin', event => { clearTimeout(idleTimer); if (!launcher.contains(event.target)) setHudVisible(true); });
+  document.addEventListener('focusout', () => { setTimeout(() => { if (!pinned()) wakeControls(); }, 0); });
+  menu.addEventListener('toggle', () => { if (menu.open) { clearTimeout(idleTimer); setHudVisible(true); } else wakeControls(); });
+  document.querySelector('#window-render-retry').addEventListener('click', () => { clearTimeout(idleTimer); setHudVisible(true); });
+  wakeControls();
+  function announce(text, persistent = false) {
+    clearTimeout(timer);
+    messageText.textContent = text;
+    message.hidden = false;
+    if (!persistent) timer = setTimeout(() => { message.hidden = true; }, 4500);
+  }
+  if (new URLSearchParams(location.search).get('intro') === 'title') {
+    intro.hidden = false;
+    pane.inert = hud.inert = true;
+    first.focus();
+    first.addEventListener('click', () => {
+      intro.hidden = true;
+      pane.inert = hud.inert = false;
+      menu.querySelector('summary').focus();
+    });
+  }
+  canvas.addEventListener('pointerdown', () => {
+    if (window.__slice?.strokes() > 0) hint.hidden = true;
+    if (menu.open) menu.open = false;
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && menu.open && !document.fullscreenElement) {
+      menu.open = false;
+      menu.querySelector('summary').focus();
+    }
+  });
+  if (document.fullscreenEnabled && typeof app.requestFullscreen === 'function' && typeof document.exitFullscreen === 'function') {
+    fullscreen.hidden = false;
+    document.addEventListener('fullscreenchange', () => {
+      const active = document.fullscreenElement === app;
+      fullscreen.textContent = active ? '全画面を終了' : '全画面';
+      fullscreen.setAttribute('aria-pressed', String(active));
+    });
+    fullscreen.addEventListener('click', async () => {
+      try {
+        if (document.fullscreenElement === app) await document.exitFullscreen();
+        else if (!document.fullscreenElement) await app.requestFullscreen();
+      } catch {
+        hint.hidden = true;
+        announce('全画面に切り替えられません。この表示のまま遊べます。');
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>
